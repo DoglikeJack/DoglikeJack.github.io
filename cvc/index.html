@@ -92,6 +92,16 @@
   .sel-bg{fill:var(--hl);opacity:0;transition:opacity .2s}
   .sel .sel-bg{opacity:1}
 
+  /* A–Z grid */
+  .azgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px;padding:6px 4px 8px}
+  .azgrid button{border:1.5px solid var(--border);background:var(--paper);border-radius:14px;padding:8px 0 6px;cursor:pointer;
+    font:700 28px 'Andika';color:var(--onset);transition:transform .12s, background .15s}
+  .azgrid button.v{color:var(--rime)}
+  .azgrid button small{display:block;font:400 12px 'Mitr';color:var(--muted);margin-top:2px}
+  .azgrid button:hover{transform:translateY(-2px)}
+  .azgrid button.sel{background:var(--hl);border-color:var(--hl)}
+  .azgrid button.lit{box-shadow:0 0 0 3px currentColor inset}
+
   /* word panel */
   .word-card{padding:22px 18px 18px;text-align:center;position:sticky;top:20px}
   .emoji{font-size:88px;line-height:1;height:100px;display:grid;place-items:center}
@@ -152,7 +162,7 @@
       </div>
     </div>
 
-    <div class="toolbar">
+    <div class="toolbar" id="toolbar">
       <div class="row" id="subRow"><span class="lbl">กลุ่มเสียง</span><div class="seg" id="subs"></div></div>
       <div class="row"><span class="lbl">กลุ่มคำ</span><div class="pills" id="families"></div></div>
     </div>
@@ -161,21 +171,20 @@
       <section class="card wheel-card">
         <div class="wheel-head">
           <span>แตะตัวอักษรหรือคำเพื่อฟัง</span>
-          <span class="legend"><span style="--c:var(--onset)">ต้นคำ</span><span style="--c:var(--rime)">ท้ายคำ</span></span>
+          <span class="legend" id="legend"><span style="--c:var(--onset)">ต้นคำ</span><span style="--c:var(--rime)">ท้ายคำ</span></span>
         </div>
         <svg id="wheel" aria-label="word family wheel"></svg>
+        <div class="azgrid" id="azgrid" style="display:none"></div>
       </section>
 
       <section class="card word-card">
         <div class="emoji" id="emoji"></div>
         <div class="eq">
-          <span class="tile o latin" id="tO"></span><span class="op">+</span>
-          <span class="tile r latin" id="tR"></span><span class="op">=</span>
+          <span class="tile o latin" id="tO"></span><span class="op" id="op1">+</span>
+          <span class="tile r latin" id="tR"></span><span class="op" id="op2">=</span>
           <span class="tile w latin" id="tW"></span>
         </div>
-        <div class="thai" id="thai"></div>
-        <div class="reading" id="say"></div>
-
+        
         <div class="btns">
           <button class="btn" id="bSeg">🔊 อ่านแยกเสียง</button>
           <button class="btn alt" id="bWord">🔊 อ่านทั้งคำ</button>
@@ -186,18 +195,17 @@
         <details class="settings">
           <summary>ตั้งค่าเสียง</summary>
           <div class="set">
-            <label>ความเร็ว <input type="range" id="rate" min="0.4" max="1.1" step="0.05" value="0.7"></label>
-            <label>เสียงภาษาอังกฤษ <select id="voice"></select></label>
-            <label>อ่านคำแปลไทยด้วย <input type="checkbox" id="thaiOn" checked></label>
+            <label>ความเร็ว <input type="range" id="rate" min="0.6" max="1.2" step="0.05" value="1"></label>
           </div>
         </details>
-        <div class="warn" id="warn">อุปกรณ์นี้ไม่รองรับการอ่านออกเสียง ลองเปิดใน Chrome หรือ Safari</div>
-        <div class="foot" id="foot">เสียงพยัญชนะมาจากไฟล์เสียงครู · เสียงท้ายคำและเสียงคำใช้เสียงอ่านของเครื่อง</div>
+                <div class="foot" id="foot">เสียงภาษาอังกฤษ: af_heart (Kokoro)</div>
       </section>
     </div>
   </div>
 </div>
 
+<script src="audio1.js"></script>
+<script src="audio2.js"></script>
 <script>
 // ================= SOUNDS =================
 // single sound units: [recorded clip in ../sounds/, TTS fallback]
@@ -222,133 +230,183 @@ const say=chunk=>SAY[chunk]||chunk;
 const R=(c,w,extra={})=>Object.assign({c,type:"r",w},extra);
 const O=(c,w,extra={})=>Object.assign({c,type:"o",w},extra);
 
+const AZ = [["a","🍎","apple"],["b","🦇","bat"],["c","🐱","cat"],["d","🐶","dog"],["e","🥚","egg"],["f","🐟","fish"],["g","🐐","goat"],["h","🎩","hat"],["i","🧊","igloo"],["j","🍓","jam"],["k","🤴","king"],["l","💡","lamp"],["m","🌙","moon"],["n","🪺","nest"],["o","🐙","octopus"],["p","🐷","pig"],["q","👸","queen"],["r","🐀","rat"],["s","☀️","sun"],["t","🔝","top"],["u","☂️","umbrella"],["v","🚐","van"],["w","🕸️","web"],["x","📦","box"],["y","🍠","yam"],["z","🤐","zip"]];
+const VOW=new Set(["a","e","i","o","u"]);
 const CATS = [
+ {t:"เสียงตัวอักษร A–Z", ex:"a · b · c · d", note:"เสียง phonic ของตัวอักษรแต่ละตัว (ไม่ใช่ชื่อตัวอักษร) พร้อมคำตัวอย่าง · x อยู่ท้ายคำ (box)", az:true, subs:[{fams:[]}]},
  {t:"CVC 3 ตัว",ex:"cat · pig · sun", note:"พยัญชนะ + สระ + พยัญชนะ อ่านทีละเสียงแล้วรวมเป็นคำ", subs:[
   {name:"<b>a</b>แอะ",c:"var(--a)",fams:[
    R("at",[["b","🦇","ค้างคาว","แบท"],["c","🐱","แมว","แคท"],["h","🎩","หมวก","แฮท"],["r","🐀","หนู","แรท"],["m","🚪","พรมเช็ดเท้า","แมท"]]),
    R("an",[["c","🥫","กระป๋อง","แคน"],["f","🪭","พัด","แฟน"],["m","👨","ผู้ชาย","แมน"],["p","🍳","กระทะ","แพน"],["v","🚐","รถตู้","แวน"]]),
    R("ap",[["c","🧢","หมวกแก๊ป","แคพ"],["m","🗺️","แผนที่","แมพ"],["n","😴","งีบหลับ","แนพ"],["t","🚰","ก๊อกน้ำ","แทพ"],["l","🦵","ตัก","แลพ"],["g","↔️","ช่องว่าง","แกพ"]]),
    R("ag",[["b","👜","กระเป๋า","แบก"],["t","🏷️","ป้าย","แทก"],["r","🧹","ผ้าขี้ริ้ว","แรก"],["w","🐕","กระดิกหาง","แวก"]]),
-   R("ad",[["d","👨‍👧","พ่อ","แดด"],["s","😢","เศร้า","แซด"],["m","😠","โกรธ","แมด"],["p","📝","แผ่นรอง","แพด"],["b","👎","ไม่ดี","แบด"]])]},
+   R("ad",[["d","👨‍👧","พ่อ","แดด"],["s","😢","เศร้า","แซด"],["m","😠","โกรธ","แมด"],["p","📝","แผ่นรอง","แพด"],["b","👎","ไม่ดี","แบด"]]),
+   R("ab",[["c","🚕","แท็กซี่"],["l","🧪","ห้องแล็บ"],["t","🗂️","แถบ"]]),
+   R("am",[["j","🍓","แยม"],["h","🍖","แฮม"],["r","🐏","แกะตัวผู้"],["y","🍠","มันเทศ"]])]},
   {name:"<b>e</b>เอะ",c:"var(--e)",fams:[
    R("en",[["h","🐔","แม่ไก่","เฮน"],["p","🖊️","ปากกา","เพน"],["t","🔟","สิบ","เทน"],["m","👬","ผู้ชายหลายคน","เมน"],["d","🦊","โพรงสัตว์","เดน"]]),
    R("et",[["n","🥅","ตาข่าย","เนท"],["p","🐶","สัตว์เลี้ยง","เพท"],["w","💧","เปียก","เวท"],["j","✈️","เครื่องบินเจ็ท","เจท"],["v","🩺","สัตวแพทย์","เวท"]]),
-   R("ed",[["b","🛏️","เตียง","เบด"],["r","🔴","สีแดง","เรด"]])]},
+   R("ed",[["b","🛏️","เตียง","เบด"],["r","🔴","สีแดง","เรด"]]),
+   R("eg",[["l","🦵","ขา"],["p","🧷","ไม้หนีบผ้า"]]),
+   R("eb",[["w","🕸️","ใยแมงมุม"]])]},
   {name:"<b>i</b>อิ",c:"var(--i)",fams:[
    R("ig",[["p","🐷","หมู","พิก"],["w","💇","วิกผม","วิก"],["d","⛏️","ขุด","ดิก"],["b","🐘","ใหญ่","บิก"],["f","🟣","ลูกมะเดื่อ","ฟิก"]]),
    R("in",[["p","📌","เข็มหมุด","พิน"],["b","🗑️","ถังขยะ","บิน"],["f","🦈","ครีบปลา","ฟิน"],["w","🏆","ชนะ","วิน"],["t","🥫","กระป๋อง","ทิน"]]),
    R("ip",[["l","👄","ริมฝีปาก","ลิพ"],["s","🥤","จิบ","ซิพ"],["z","🤐","ซิป","ซิพ"],["d","🥣","จุ่ม","ดิพ"],["h","🕺","สะโพก","ฮิพ"]]),
-   R("it",[["s","🪑","นั่ง","ซิท"],["h","🏏","ตี","ฮิท"],["k","🧰","ชุดอุปกรณ์","คิท"],["f","👖","พอดี","ฟิท"]])]},
+   R("it",[["s","🪑","นั่ง","ซิท"],["h","🏏","ตี","ฮิท"],["k","🧰","ชุดอุปกรณ์","คิท"],["f","👖","พอดี","ฟิท"]]),
+   R("id",[["l","🫙","ฝา"],["k","🧒","เด็ก"]]),
+   R("ix",[["s","6️⃣","หก"],["m","🥣","ผสม"],["f","🔧","ซ่อม"]])]},
   {name:"<b>o</b>เอาะ",c:"var(--o)",fams:[
    R("og",[["d","🐶","สุนัข","ดอก"],["l","🪵","ท่อนไม้","ลอก"],["f","🌫️","หมอก","ฟอก"],["h","🐖","หมูตัวใหญ่","ฮอก"],["j","🏃","วิ่งเหยาะๆ","จอก"]]),
    R("op",[["h","🐇","กระโดด","ฮอพ"],["m","🧹","ไม้ถูพื้น","มอพ"],["t","🔝","ด้านบน","ทอพ"],["p","🎈","แตกดังป๊อป","พอพ"],["c","👮","ตำรวจ","คอพ"]]),
-   R("ot",[["h","🔥","ร้อน","ฮอท"],["p","🍲","หม้อ","พอท"],["d","⚫","จุด","ดอท"],["c","🛏️","เตียงเด็ก","คอท"]])]},
+   R("ot",[["h","🔥","ร้อน","ฮอท"],["p","🍲","หม้อ","พอท"],["d","⚫","จุด","ดอท"],["c","🛏️","เตียงเด็ก","คอท"]]),
+   R("ox",[["b","📦","กล่อง"],["f","🦊","สุนัขจิ้งจอก"]])]},
   {name:"<b>u</b>อะ",c:"var(--u)",fams:[
    R("ug",[["b","🐛","แมลง","บัก"],["h","🤗","กอด","ฮัก"],["m","☕","แก้วมัค","มัก"],["r","🟫","พรม","รัก"],["j","🫗","เหยือก","จัก"]]),
    R("un",[["s","☀️","ดวงอาทิตย์","ซัน"],["b","🍞","ขนมปัง","บัน"],["r","🏃","วิ่ง","รัน"],["f","🎉","สนุก","ฟัน"]]),
-   R("ut",[["n","🥜","ถั่ว","นัท"],["h","🛖","กระท่อม","ฮัท"],["c","✂️","ตัด","คัท"]])]}
+   R("ut",[["n","🥜","ถั่ว","นัท"],["h","🛖","กระท่อม","ฮัท"],["c","✂️","ตัด","คัท"]]),
+   R("ub",[["t","🛁","อ่างอาบน้ำ"],["c","🐻","ลูกหมี"]]),
+   R("um",[["g","🍬","หมากฝรั่ง"],["h","🎵","ฮัมเพลง"]]),
+   R("ud",[["m","🟤","โคลน"],["b","🌷","ดอกตูม"]])]}
  ]},
 
  {t:"2 ตัว 1 เสียง ต้นคำ",ex:"sh · ch · th · wh", note:"อักษร 2 ตัวต้นคำ ออกเสียงเดียว (digraph)", subs:[{fams:[
-   O("sh",[["ip","🚢","เรือ"],["op","🏪","ร้านค้า"],["ell","🐚","เปลือกหอย"],["eep","🐑","แกะ"],["ark","🦈","ฉลาม"],["irt","👕","เสื้อเชิ้ต"],["oe","👟","รองเท้า"]]),
-   O("ch",[["ip","🥔","มันฝรั่งแผ่น"],["in","🧔","คาง"],["ick","🐥","ลูกไก่"],["eek","😊","แก้ม"],["air","🪑","เก้าอี้"],["eese","🧀","ชีส"]]),
+   O("sh",[["ip","🚢","เรือ"],["op","🏪","ร้านค้า"],["ell","🐚","เปลือกหอย"],["eep","🐑","แกะ"],["ark","🦈","ฉลาม"],["irt","👕","เสื้อเชิ้ต"],["oe","👟","รองเท้า"],["ed","🛖","เพิง"],["ut","🚪","ปิด"],["in","🦵","หน้าแข้ง"]]),
+   O("ch",[["ip","🥔","มันฝรั่งแผ่น"],["in","🧔","คาง"],["ick","🐥","ลูกไก่"],["eek","😊","แก้ม"],["air","🪑","เก้าอี้"],["eese","🧀","ชีส"],["op","🔪","สับ"],["at","💬","คุย"],["ess","♟️","หมากรุก"]]),
    O("th",[["in","🥢","บาง"],["ick","📚","หนา"],["ree","3️⃣","สาม"],["ink","🤔","คิด"],["orn","🌹","หนาม"]]),
-   O("wh",[["ale","🐋","ปลาวาฬ"],["eel","🛞","ล้อ"],["isk","🥣","ตะกร้อตีไข่"],["ite","⚪","สีขาว"]]),
+   O("wh",[["ale","🐋","ปลาวาฬ"],["eel","🛞","ล้อ"],["isk","🥣","ตะกร้อตีไข่"],["ite","⚪","สีขาว"],["en","⏰","เมื่อไร"],["ip","🪢","แส้"]]),
    O("ph",[["one","📱","โทรศัพท์"],["oto","📷","รูปถ่าย"]]),
    O("qu",[["een","👸","ราชินี"],["ilt","🛏️","ผ้านวม"],["iz","❓","แบบทดสอบ"],["ack","🦆","เสียงเป็ดร้อง"]])]}]},
 
  {t:"เสียงท้ายคำ",ex:"ck · ng · nk", note:"เสียงท้ายคำ: ck = ค · ng = ง · nk = งค์", subs:[{fams:[
-   R("ack",[["b","🔙","ข้างหลัง"],["p","🎒","จัดกระเป๋า"],["sn","🍪","ขนม"],["bl","🖤","สีดำ"],["tr","🛤️","รางรถไฟ"]]),
-   R("ick",[["k","⚽","เตะ"],["s","🤒","ป่วย"],["l","👅","เลีย"],["ch","🐥","ลูกไก่"],["br","🧱","อิฐ"],["st","🪵","กิ่งไม้"]]),
-   R("ock",[["s","🧦","ถุงเท้า"],["r","🪨","ก้อนหิน"],["l","🔒","แม่กุญแจ"],["cl","🕐","นาฬิกา"]]),
+   R("ack",[["b","🔙","ข้างหลัง"],["p","🎒","จัดกระเป๋า"],["sn","🍪","ขนม"],["bl","🖤","สีดำ"],["tr","🛤️","รางรถไฟ"],["s","🛍️","กระสอบ"]]),
+   R("ick",[["k","⚽","เตะ"],["s","🤒","ป่วย"],["l","👅","เลีย"],["ch","🐥","ลูกไก่"],["br","🧱","อิฐ"],["st","🪵","กิ่งไม้"],["p","⛏️","เก็บ"],["t","✔️","ขีดถูก"]]),
+   R("ock",[["s","🧦","ถุงเท้า"],["r","🪨","ก้อนหิน"],["l","🔒","แม่กุญแจ"],["cl","🕐","นาฬิกา"],["d","⚓","ท่าเรือ"]]),
    R("uck",[["d","🦆","เป็ด"],["l","🍀","โชค"],["tr","🚚","รถบรรทุก"]]),
-   R("eck",[["n","🦒","คอ"],["ch","✅","ตรวจ"]]),
+   R("eck",[["n","🦒","คอ"],["ch","✅","ตรวจ"],["d","🛳️","ดาดฟ้าเรือ"]]),
+   R("ash",[["c","💵","เงินสด"],["m","🥔","บด"],["d","💨","พุ่ง"]]),
+   R("ish",[["f","🐟","ปลา"],["d","🍽️","จาน"],["w","🌠","อธิษฐาน"]]),
+   R("ush",[["h","🤫","เงียบ"],["r","🏃","รีบ"]]),
+   R("ath",[["b","🛁","อาบน้ำ"],["m","➗","คณิต"],["p","🛤️","ทางเดิน"]]),
    R("ing",[["k","🤴","พระราชา"],["r","💍","แหวน"],["w","🪽","ปีก"],["s","🎤","ร้องเพลง"],["sw","🛝","ชิงช้า"]]),
    R("ong",[["s","🎵","เพลง"],["l","📏","ยาว"],["g","🔔","ฆ้อง"]]),
+   R("ang",[["b","💥","ปัง"],["f","🧛","เขี้ยว"],["h","🪝","แขวน"]]),
+   R("ung",[["l","🫁","ปอด"],["r","🪜","ขั้นบันได"]]),
    R("ank",[["b","🏦","ธนาคาร"],["t","🛢️","ถัง"],["th","🙏","ขอบคุณ"]]),
-   R("ink",[["p","🩷","สีชมพู"],["s","🧼","อ่างล้างมือ"],["w","😉","ขยิบตา"],["dr","🥤","ดื่ม"],["th","🤔","คิด"]]),
-   R("unk",[["tr","🐘","งวงช้าง"],["sk","🦨","ตัวสกังก์"]])]}]},
+   R("ink",[["p","🩷","สีชมพู"],["s","🧼","อ่างล้างมือ"],["w","😉","ขยิบตา"],["dr","🥤","ดื่ม"],["th","🤔","คิด"],["r","⛸️","ลานสเก็ต"],["l","🔗","ลิงก์"]]),
+   R("unk",[["tr","🐘","งวงช้าง"],["sk","🦨","ตัวสกังก์"],["b","🛏️","เตียงสองชั้น"],["j","🗑️","ขยะ"]])]}]},
 
  {t:"ตัวอักษรซ้ำ",ex:"ll · ss", note:"ตัวอักษรซ้ำ 2 ตัว ออกเสียงเดียว", subs:[{fams:[
-   R("ell",[["b","🔔","กระดิ่ง"],["sh","🐚","เปลือกหอย"],["w","🪣","บ่อน้ำ"],["sm","👃","ได้กลิ่น"],["y","📢","ตะโกน"]]),
-   R("ill",[["h","⛰️","เนินเขา"],["p","💊","ยาเม็ด"],["sp","🫗","ทำหก"],["gr","🍖","เตาปิ้งย่าง"],["dr","🔧","สว่าน"]]),
-   R("all",[["b","⚽","ลูกบอล"],["w","🧱","กำแพง"],["t","🦒","สูง"],["f","🍂","ตก / ร่วง"],["sm","🐜","เล็ก"]]),
-   R("oll",[["d","🪆","ตุ๊กตา"],["r","🧻","ม้วน"]]),
-   R("ess",[["dr","👗","ชุดกระโปรง"],["ch","♟️","หมากรุก"]])]}]},
+   R("ell",[["b","🔔","กระดิ่ง"],["sh","🐚","เปลือกหอย"],["w","🪣","บ่อน้ำ"],["sm","👃","ได้กลิ่น"],["y","📢","ตะโกน"],["t","🗣️","บอก"]]),
+   R("ill",[["h","⛰️","เนินเขา"],["p","💊","ยาเม็ด"],["sp","🫗","ทำหก"],["gr","🍖","เตาปิ้งย่าง"],["dr","🔧","สว่าน"],["f","🫗","เติม"],["m","🌾","โรงสี"]]),
+   R("all",[["b","⚽","ลูกบอล"],["w","🧱","กำแพง"],["t","🦒","สูง"],["f","🍂","ตก / ร่วง"],["sm","🐜","เล็ก"],["c","📞","โทร"],["h","🏛️","ห้องโถง"],["m","🛍️","ห้าง"]]),
+   R("oll",[["d","🪆","ตุ๊กตา"]]),
+   R("ess",[["dr","👗","ชุดกระโปรง"],["ch","♟️","หมากรุก"],["m","🧸","รก"]]),
+   R("uff",[["p","💨","พ่นลม"],["c","👔","ข้อมือเสื้อ"]]),
+   R("uzz",[["b","🐝","เสียงหึ่ง"]]),
+   R("izz",[["f","🫧","ซ่า"]])]}]},
 
  {t:"Blend ต้นคำ",ex:"bl · tr · st", note:"blend: 2 ตัวอักษร ออก 2 เสียงชิดกัน (เช่น b + l)", subs:[
   {name:"<b>l</b> blends",c:"var(--i)",fams:[
    O("bl",[["ack","🖤","สีดำ"],["ue","🔵","สีน้ำเงิน"],["ock","🧱","ตัวต่อ"],["ow","🌬️","เป่า"]]),
-   O("cl",[["ap","👏","ปรบมือ"],["ock","🕐","นาฬิกา"],["oud","☁️","เมฆ"],["aw","🦀","ก้าม"],["ip","📎","คลิปหนีบ"]]),
-   O("fl",[["ag","🚩","ธง"],["y","🕊️","บิน"],["ower","🌸","ดอกไม้"],["ute","🪈","ขลุ่ย"]]),
-   O("gl",[["ove","🧤","ถุงมือ"],["ue","🧴","กาว"],["ad","😊","ดีใจ"],["obe","🌍","ลูกโลก"]]),
-   O("pl",[["um","🟣","ลูกพลัม"],["ant","🌱","ต้นไม้"],["ate","🍽️","จาน"],["ane","✈️","เครื่องบิน"],["ay","🎮","เล่น"]]),
-   O("sl",[["ed","🛷","เลื่อนหิมะ"],["ide","🛝","สไลเดอร์"],["eep","😴","นอนหลับ"],["ow","🐢","ช้า"]])]},
+   O("cl",[["ap","👏","ปรบมือ"],["ock","🕐","นาฬิกา"],["oud","☁️","เมฆ"],["aw","🦀","ก้าม"],["ip","📎","คลิปหนีบ"],["am","🦪","หอยกาบ"]]),
+   O("fl",[["ag","🚩","ธง"],["y","🕊️","บิน"],["ower","🌸","ดอกไม้"],["ute","🪈","ขลุ่ย"],["ip","🤸","พลิก"],["at","🫓","แบน"]]),
+   O("gl",[["ove","🧤","ถุงมือ"],["ue","🧴","กาว"],["ad","😊","ดีใจ"],["obe","🌍","ลูกโลก"],["ow","✨","เรืองแสง"]]),
+   O("pl",[["um","🟣","ลูกพลัม"],["ant","🌱","ต้นไม้"],["ate","🍽️","จาน"],["ane","✈️","เครื่องบิน"],["ay","🎮","เล่น"],["ug","🔌","ปลั๊ก"],["us","➕","บวก"]]),
+   O("sl",[["ed","🛷","เลื่อนหิมะ"],["ide","🛝","สไลเดอร์"],["eep","😴","นอนหลับ"],["ow","🐢","ช้า"],["ip","🧊","ลื่น"]])]},
   {name:"<b>r</b> blends",c:"var(--a)",fams:[
    O("br",[["ead","🍞","ขนมปัง"],["ush","🖌️","แปรง"],["oom","🧹","ไม้กวาด"],["ick","🧱","อิฐ"]]),
-   O("cr",[["ab","🦀","ปู"],["own","👑","มงกุฎ"],["ow","🐦‍⬛","อีกา"],["y","😭","ร้องไห้"]]),
+   O("cr",[["ab","🦀","ปู"],["own","👑","มงกุฎ"],["ow","🐦‍⬛","อีกา"],["y","😭","ร้องไห้"],["ib","🛏️","เปลเด็ก"],["op","🌾","พืชผล"]]),
    O("dr",[["um","🥁","กลอง"],["ess","👗","ชุดกระโปรง"],["ink","🥤","ดื่ม"],["op","💧","หยด"]]),
    O("fr",[["og","🐸","กบ"],["uit","🍎","ผลไม้"],["y","🍳","ทอด"],["idge","🧊","ตู้เย็น"]]),
-   O("gr",[["ape","🍇","องุ่น"],["een","🟢","สีเขียว"],["ow","🌱","เติบโต"],["in","😁","ยิ้มกว้าง"]]),
+   O("gr",[["ape","🍇","องุ่น"],["een","🟢","สีเขียว"],["ow","🌱","เติบโต"],["in","😁","ยิ้มกว้าง"],["ab","✊","คว้า"],["ub","🐛","ตัวหนอน"]]),
    O("pr",[["ize","🏆","รางวัล"],["int","🖨️","พิมพ์"],["ince","🤴","เจ้าชาย"]]),
-   O("tr",[["ain","🚆","รถไฟ"],["ee","🌳","ต้นไม้"],["uck","🚚","รถบรรทุก"],["ip","🧳","การเดินทาง"]])]},
+   O("tr",[["ain","🚆","รถไฟ"],["ee","🌳","ต้นไม้"],["uck","🚚","รถบรรทุก"],["ip","🧳","การเดินทาง"],["ap","🪤","กับดัก"],["im","✂️","เล็ม"]])]},
   {name:"<b>s</b> blends",c:"var(--o)",fams:[
    O("sk",[["ate","⛸️","สเก็ต"],["i","🎿","สกี"],["unk","🦨","ตัวสกังก์"],["ip","🦘","กระโดดสลับเท้า"]]),
-   O("sn",[["ail","🐌","หอยทาก"],["ake","🐍","งู"],["ow","❄️","หิมะ"],["ack","🍪","ขนม"]]),
-   O("sp",[["oon","🥄","ช้อน"],["ider","🕷️","แมงมุม"],["in","🌀","หมุน"]]),
-   O("st",[["ar","⭐","ดาว"],["op","🛑","หยุด"],["amp","✉️","แสตมป์"],["one","🪨","ก้อนหิน"]]),
-   O("sw",[["im","🏊","ว่ายน้ำ"],["an","🦢","หงส์"],["ing","🛝","ชิงช้า"],["eet","🍬","หวาน"]]),
-   O("sm",[["ile","😊","ยิ้ม"],["ell","👃","ได้กลิ่น"],["all","🐜","เล็ก"]])]},
+   O("sn",[["ail","🐌","หอยทาก"],["ake","🐍","งู"],["ow","❄️","หิมะ"],["ack","🍪","ขนม"],["ap","🫰","ดีดนิ้ว"],["ip","✂️","ตัด"]]),
+   O("sp",[["oon","🥄","ช้อน"],["ider","🕷️","แมงมุม"],["in","🌀","หมุน"],["ot","⚫","จุด"]]),
+   O("st",[["ar","⭐","ดาว"],["op","🛑","หยุด"],["amp","✉️","แสตมป์"],["one","🪨","ก้อนหิน"],["ep","👣","ก้าว"],["em","🌱","ก้าน"]]),
+   O("sw",[["im","🏊","ว่ายน้ำ"],["an","🦢","หงส์"],["ing","🛝","ชิงช้า"],["eet","🍬","หวาน"],["eep","🧹","กวาด"]]),
+   O("sm",[["ile","😊","ยิ้ม"],["ell","👃","ได้กลิ่น"],["all","🐜","เล็ก"],["og","🌫️","หมอกควัน"]])]},
   {name:"<b>tw</b>",c:"var(--u)",fams:[
    O("tw",[["in","👯","ฝาแฝด"],["ig","🌿","กิ่งไม้เล็ก"],["elve","🕛","สิบสอง"]])]}
  ]},
 
  {t:"Blend ท้ายคำ",ex:"st · nd · mp", note:"blend ท้ายคำ: 2 เสียงชิดกัน (เช่น s + t)", subs:[{fams:[
-   R("est",[["n","🪺","รังนก"],["v","🦺","เสื้อกั๊ก"],["ch","📦","หีบ"],["t","📝","การสอบ"]]),
-   R("and",[["h","✋","มือ"],["s","🏖️","ทราย"],["b","🎸","วงดนตรี"],["st","🧍","ยืน"]]),
-   R("ent",[["t","⛺","เต็นท์"],["c","🪙","เหรียญเซ็นต์"]]),
-   R("ump",[["j","🦘","กระโดด"],["b","🤕","ชน"],["p","⛽","ปั๊ม"],["st","🪵","ตอไม้"]]),
-   R("amp",[["l","💡","โคมไฟ"],["c","🏕️","ค่าย"],["st","✉️","แสตมป์"],["r","♿","ทางลาด"]]),
+   R("est",[["n","🪺","รังนก"],["v","🦺","เสื้อกั๊ก"],["ch","📦","หีบ"],["t","📝","การสอบ"],["b","🥇","ดีที่สุด"],["r","😴","พัก"],["w","🧭","ตะวันตก"]]),
+   R("and",[["h","✋","มือ"],["s","🏖️","ทราย"],["b","🎸","วงดนตรี"],["st","🧍","ยืน"],["l","🏝️","แผ่นดิน"]]),
+   R("ent",[["t","⛺","เต็นท์"],["c","🪙","เหรียญเซ็นต์"],["r","🏠","เช่า"],["v","🌬️","ช่องลม"]]),
+   R("ump",[["j","🦘","กระโดด"],["b","🤕","ชน"],["p","⛽","ปั๊ม"],["st","🪵","ตอไม้"],["h","🐫","โหนก"]]),
+   R("amp",[["l","💡","โคมไฟ"],["c","🏕️","ค่าย"],["st","✉️","แสตมป์"],["r","♿","ทางลาด"],["d","💧","ชื้น"]]),
    R("ift",[["g","🎁","ของขวัญ"],["l","🛗","ลิฟต์"]]),
    R("ilk",[["m","🥛","นม"],["s","🧣","ผ้าไหม"]]),
-   R("elt",[["b","👖","เข็มขัด"],["m","🫠","ละลาย"]])]}]},
+   R("elt",[["b","👖","เข็มขัด"],["m","🫠","ละลาย"]]),
+   R("ist",[["f","✊","กำปั้น"],["l","📋","รายการ"],["m","🌫️","หมอก"]]),
+   R("ust",[["d","🧹","ฝุ่น"],["r","🔩","สนิม"]]),
+   R("end",[["b","↪️","งอ"],["s","📤","ส่ง"],["m","🪡","ซ่อม"]]),
+   R("ond",[["p","🦆","บ่อน้ำ"]]),
+   R("ask",[["m","🎭","หน้ากาก"],["t","📋","งาน"]]),
+   R("esk",[["d","🪑","โต๊ะ"]]),
+   R("elp",[["h","🆘","ช่วย"]]),
+   R("olt",[["b","🔩","สลัก"]])]}]},
 
  {t:"สระคู่",ex:"ee · ai · oa · ow", note:"สระ 2 ตัวรวมกัน ออกเสียงเดียว", subs:[
   {name:"<b>ee ea</b>อี",c:"var(--i)",fams:[
    R("ee",[["b","🐝","ผึ้ง"],["s","👀","มองเห็น"],["tr","🌳","ต้นไม้"],["thr","3️⃣","สาม"]]),
    R("eep",[["sh","🐑","แกะ"],["sl","😴","นอนหลับ"],["j","🚙","รถจี๊ป"]]),
    R("eet",[["f","🦶","เท้า (หลายข้าง)"],["sw","🍬","หวาน"],["sh","📄","แผ่นกระดาษ"],["str","🛣️","ถนน"]]),
+   R("eed",[["s","🌱","เมล็ด"],["f","🍼","ให้อาหาร"],["w","🌿","วัชพืช"]]),
+   R("eel",[["h","👠","ส้นเท้า"],["p","🍌","ปอกเปลือก"]]),
    R("ea",[["s","🌊","ทะเล"],["t","🍵","ชา"],["p","🫛","ถั่วลันเตา"]]),
-   R("eat",[["m","🥩","เนื้อสัตว์"],["s","💺","ที่นั่ง"],["wh","🌾","ข้าวสาลี"],["h","🔥","ความร้อน"]])]},
+   R("eat",[["m","🥩","เนื้อสัตว์"],["s","💺","ที่นั่ง"],["wh","🌾","ข้าวสาลี"],["h","🔥","ความร้อน"]]),
+   R("eam",[["t","👥","ทีม"],["b","🔦","ลำแสง"]])]},
   {name:"<b>ai ay</b>เอ",c:"var(--a)",fams:[
    R("ain",[["r","🌧️","ฝน"],["tr","🚆","รถไฟ"],["ch","⛓️","โซ่"]]),
    R("ail",[["t","🐒","หาง"],["n","💅","เล็บ"],["sn","🐌","หอยทาก"],["m","📬","จดหมาย"],["s","⛵","ใบเรือ"]]),
-   R("ay",[["d","🌤️","วัน (กลางวัน)"],["h","🌾","ฟาง"],["pl","🎮","เล่น"],["tr","🍽️","ถาด"],["gr","🩶","สีเทา"]])]},
+   R("ait",[["w","⏳","รอ"],["b","🪱","เหยื่อ"]]),
+   R("ay",[["d","🌤️","วัน (กลางวัน)"],["h","🌾","ฟาง"],["pl","🎮","เล่น"],["tr","🍽️","ถาด"],["gr","🩶","สีเทา"],["s","🗣️","พูด"],["w","🛣️","ทาง"],["p","💳","จ่าย"],["r","☀️","แสง"],["b","🏖️","อ่าว"]])]},
   {name:"<b>oa ow</b>โอ",c:"var(--o)",fams:[
    R("oat",[["b","⛵","เรือ"],["c","🧥","เสื้อโค้ท"],["g","🐐","แพะ"],["fl","🛟","ลอย"]]),
-   R("ow",[["sn","❄️","หิมะ"],["b","🎀","โบว์"],["cr","🐦‍⬛","อีกา"],["gr","🌱","เติบโต"],["bl","🌬️","เป่า"]],{label:"โอ",say:"oh"})]},
+   R("oad",[["r","🛣️","ถนน"],["l","📦","บรรทุก"],["t","🐸","คางคก"]]),
+   R("oap",[["s","🧼","สบู่"]]),
+   R("ow",[["sn","❄️","หิมะ"],["b","🎀","โบว์"],["cr","🐦‍⬛","อีกา"],["gr","🌱","เติบโต"],["bl","🌬️","เป่า"],["r","🚣","แถว"],["t","🚗","ลาก"],["m","🌱","ตัดหญ้า"]],{label:"โอ",say:"oh"})]},
   {name:"<b>oo</b>อู / อุ",c:"var(--e)",fams:[
    R("oon",[["m","🌙","ดวงจันทร์"],["sp","🥄","ช้อน"],["n","🕛","เที่ยงวัน"]]),
+   R("ool",[["p","🏊","สระว่ายน้ำ"],["t","🔧","เครื่องมือ"],["c","😎","เย็น"]]),
+   R("oot",[["b","👢","รองเท้าบูท"],["r","🌱","ราก"],["h","🦉","เสียงนกฮูก"]]),
+   R("ood",[["f","🍱","อาหาร"],["m","😊","อารมณ์"]]),
+   R("oo",[["z","🦁","สวนสัตว์"],["m","🐄","เสียงวัว"]]),
    R("ook",[["b","📖","หนังสือ"],["c","👩‍🍳","ทำอาหาร"],["l","👀","ดู"],["h","🪝","ตะขอ"]])]},
   {name:"<b>oy oi</b>ออย",c:"var(--u)",fams:[
-   R("oy",[["b","👦","เด็กผู้ชาย"],["t","🧸","ของเล่น"],["j","😄","ความสุข"]]),
-   R("oil",[["b","♨️","ต้ม"],["s","🪴","ดิน"],["c","🌀","ขด"]])]},
+   R("oy",[["b","👦","เด็กผู้ชาย"],["t","🧸","ของเล่น"],["j","😄","ความสุข"],["s","🫘","ถั่วเหลือง"]]),
+   R("oil",[["b","♨️","ต้ม"],["s","🪴","ดิน"],["c","🌀","ขด"]]),
+   R("oin",[["c","🪙","เหรียญ"],["j","🤝","ร่วม"]])]},
   {name:"<b>ow ou</b>อาว",c:"var(--rime)",fams:[
    R("own",[["d","⬇️","ลง"],["cl","🤡","ตัวตลก"],["cr","👑","มงกุฎ"],["br","🟤","สีน้ำตาล"]]),
+   R("ow",[["c","🐄","วัว"],["h","❓","อย่างไร"],["w","😮","ว้าว"]],{label:"อาว"}),
    R("ouse",[["h","🏠","บ้าน"],["m","🐭","หนู"]]),
    R("oud",[["cl","☁️","เมฆ"],["l","📢","เสียงดัง"],["pr","😌","ภูมิใจ"]])]},
   {name:"<b>aw</b>ออ",c:"var(--onset)",fams:[
-   R("aw",[["s","🪚","เลื่อย"],["p","🐾","อุ้งเท้าสัตว์"],["cl","🦀","ก้าม"],["str","🥤","หลอดดูด"],["dr","✏️","วาดรูป"]])]}
+   R("aw",[["s","🪚","เลื่อย"],["p","🐾","อุ้งเท้าสัตว์"],["cl","🦀","ก้าม"],["str","🥤","หลอดดูด"],["dr","✏️","วาดรูป"],["j","😬","กราม"],["l","⚖️","กฎหมาย"],["r","🥩","ดิบ"]]),
+   R("awn",[["y","🥱","หาว"],["l","🌱","สนามหญ้า"],["d","🌅","รุ่งอรุณ"]])]}
  ]},
 
  {t:"สระ + r",ex:"ar · or · ir", note:"สระตามด้วย r เปลี่ยนเสียงสระ · er ir ur ออกเสียงเดียวกัน (เออร์)", subs:[{fams:[
-   R("ar",[["c","🚗","รถยนต์"],["j","🫙","โหล"],["st","⭐","ดาว"],["b","🍫","แท่ง"]]),
+   R("ar",[["c","🚗","รถยนต์"],["j","🫙","โหล"],["st","⭐","ดาว"],["b","🍫","แท่ง"],["f","🔭","ไกล"],["t","⚫","ยางมะตอย"]]),
    R("ark",[["sh","🦈","ฉลาม"],["p","🏞️","สวนสาธารณะ"],["d","🌑","มืด"],["b","🐕","เห่า"]]),
+   R("art",[["c","🛒","รถเข็น"],["d","🎯","ลูกดอก"],["p","🧩","ชิ้นส่วน"]]),
    R("orn",[["c","🌽","ข้าวโพด"],["h","📯","แตร"],["th","🌹","หนาม"]]),
    R("ork",[["f","🍴","ส้อม"],["p","🥓","เนื้อหมู"],["st","🦩","นกกระสา"]]),
+   R("ort",[["f","🏰","ป้อม"],["p","⚓","ท่าเรือ"],["s","🗂️","จัดเรียง"]]),
    R("ird",[["b","🐦","นก"],["th","🥉","ที่สาม"]]),
    R("irt",[["sh","👕","เสื้อเชิ้ต"],["sk","👗","กระโปรง"],["d","🟫","ดิน / สิ่งสกปรก"]]),
    R("urn",[["t","↪️","เลี้ยว"],["b","🔥","ไหม้"]]),
+   R("ur",[["f","🐻","ขนสัตว์"]]),
+   R("url",[["c","🌀","ม้วนผม"]]),
+   R("urt",[["h","🤕","เจ็บ"]]),
+   R("er",[["h","👩","เธอ"]]),
+   R("ern",[["f","🌿","ต้นเฟิร์น"]]),
    R("urse",[["n","👩‍⚕️","พยาบาล"],["p","👛","กระเป๋าสตางค์"]])]}]}
 ];
 
@@ -360,46 +418,51 @@ const curFam=()=>CATS[cIdx].subs[sIdx].fams[fIdx];
 function parts(f,w){ return f.type==="r" ? {on:w[0], rime:f.c, word:w[0]+f.c} : {on:f.c, rime:w[0], word:f.c+w[0]}; }
 
 // ================= AUDIO =================
+// English sounds: recorded files in audio/ (voice: Kokoro af_heart). Thai meaning: device voice.
+const RF = {"bat|at":"r_at","cat|at":"r_at","hat|at":"r_at","rat|at":"r_at","mat|at":"r_at","can|an":"r_an","fan|an":"r_an","man|an":"r_an","pan|an":"r_an","van|an":"r_an","cap|ap":"r_ap","map|ap":"r_ap","nap|ap":"r_ap","tap|ap":"r_ap","lap|ap":"r_ap","gap|ap":"r_ap","bag|ag":"r_ag","tag|ag":"r_ag","rag|ag":"r_ag","wag|ag":"r_ag","dad|ad":"r_ad","sad|ad":"r_ad","mad|ad":"r_ad","pad|ad":"r_ad","bad|ad":"r_ad","cab|ab":"r_ab","lab|ab":"r_ab","tab|ab":"r_ab","jam|am":"r_am","ham|am":"r_am","ram|am":"r_am","yam|am":"r_am","hen|en":"r_en","pen|en":"r_en","ten|en":"r_en","men|en":"r_en","den|en":"r_en","net|et":"r_et","pet|et":"r_et","wet|et":"r_et","jet|et":"r_et","vet|et":"r_et","bed|ed":"r_ed","red|ed":"r_ed","leg|eg":"r_eg","peg|eg":"r_eg","web|eb":"r_eb","pig|ig":"r_ig","wig|ig":"r_ig","dig|ig":"r_ig","big|ig":"r_ig","fig|ig":"r_ig","pin|in":"r_in","bin|in":"r_in","fin|in":"r_in","win|in":"r_in","tin|in":"r_in","lip|ip":"r_ip","sip|ip":"r_ip","zip|ip":"r_ip","dip|ip":"r_ip","hip|ip":"r_ip","sit|it":"r_it","hit|it":"r_it","kit|it":"r_it","fit|it":"r_it","lid|id":"r_id","kid|id":"r_id","six|ix":"r_ix","mix|ix":"r_ix","fix|ix":"r_ix","dog|og":"r_og","log|og":"r_og","fog|og":"r_og","hog|og":"r_og","jog|og":"r_og_2","hop|op":"r_op","mop|op":"r_op","top|op":"r_op","pop|op":"r_op","cop|op":"r_op","hot|ot":"r_ot","pot|ot":"r_ot","dot|ot":"r_ot","cot|ot":"r_ot","box|ox":"r_ox","fox|ox":"r_ox","bug|ug":"r_ug","hug|ug":"r_ug","mug|ug":"r_ug","rug|ug":"r_ug","jug|ug":"r_ug","sun|un":"r_un","bun|un":"r_un","run|un":"r_un","fun|un":"r_un","nut|ut":"r_ut","hut|ut":"r_ut","cut|ut":"r_ut","tub|ub":"r_ub","cub|ub":"r_ub","gum|um":"r_um","hum|um":"r_um","mud|ud":"r_ud","bud|ud":"r_ud","ship|ip":"r_ip","shop|op":"r_op","shell|ell":"r_ell","sheep|eep":"r_eep","shark|ark":"r_ark","shirt|irt":"r_irt","shoe|oe":"r_oe","shed|ed":"r_ed","shut|ut":"r_ut","shin|in":"r_in","chip|ip":"r_ip","chin|in":"r_in","chick|ick":"r_ick","cheek|eek":"r_eek","chair|air":"r_air","cheese|eese":"r_eese","chop|op":"r_op","chat|at":"r_at","chess|ess":"r_ess","thin|in":"r_in","thick|ick":"r_ick","three|ree":"r_ree","think|ink":"r_ink","thorn|orn":"r_orn","whale|ale":"r_ale","wheel|eel":"r_eel","whisk|isk":"r_isk","white|ite":"r_ite","when|en":"r_en","whip|ip":"r_ip","phone|one":"r_one","photo|oto":"r_oto","queen|een":"r_een","quilt|ilt":"r_ilt","quiz|iz":"r_iz","quack|ack":"r_ack","back|ack":"r_ack","pack|ack":"r_ack","snack|ack":"r_ack","black|ack":"r_ack","track|ack":"r_ack","sack|ack":"r_ack","kick|ick":"r_ick","sick|ick":"r_ick","lick|ick":"r_ick","brick|ick":"r_ick","stick|ick":"r_ick","pick|ick":"r_ick","tick|ick":"r_ick","sock|ock":"r_ock","rock|ock":"r_ock","lock|ock":"r_ock","clock|ock":"r_ock","dock|ock":"r_ock","duck|uck":"r_uck","luck|uck":"r_uck","truck|uck":"r_uck","neck|eck":"r_eck","check|eck":"r_eck","deck|eck":"r_eck","cash|ash":"r_ash","mash|ash":"r_ash","dash|ash":"r_ash","fish|ish":"r_ish","dish|ish":"r_ish","wish|ish":"r_ish","hush|ush":"r_ush","rush|ush":"r_ush","bath|ath":"r_ath","math|ath":"r_ath","path|ath":"r_ath","king|ing":"r_ing","ring|ing":"r_ing","wing|ing":"r_ing","sing|ing":"r_ing","swing|ing":"r_ing","song|ong":"r_ong","long|ong":"r_ong","gong|ong":"r_ong","bang|ang":"r_ang","fang|ang":"r_ang","hang|ang":"r_ang","lung|ung":"r_ung","rung|ung":"r_ung","bank|ank":"r_ank","tank|ank":"r_ank","thank|ank":"r_ank","pink|ink":"r_ink","sink|ink":"r_ink","wink|ink":"r_ink","drink|ink":"r_ink","rink|ink":"r_ink","link|ink":"r_ink","trunk|unk":"r_unk","skunk|unk":"r_unk","bunk|unk":"r_unk","junk|unk":"r_unk","bell|ell":"r_ell","well|ell":"r_ell","smell|ell":"r_ell","yell|ell":"r_ell","tell|ell":"r_ell","hill|ill":"r_ill","pill|ill":"r_ill","spill|ill":"r_ill","grill|ill":"r_ill","drill|ill":"r_ill","fill|ill":"r_ill","mill|ill":"r_ill","ball|all":"r_all","wall|all":"r_all","tall|all":"r_all","fall|all":"r_all","small|all":"r_all","call|all":"r_all","hall|all":"r_all","mall|all":"r_all","doll|oll":"r_oll","dress|ess":"r_ess","mess|ess":"r_ess","puff|uff":"r_uff","cuff|uff":"r_uff","buzz|uzz":"r_uzz","fizz|izz":"r_izz","blue|ue":"r_ue","block|ock":"r_ock","blow|ow":"r_ow","clap|ap":"r_ap","cloud|oud":"r_oud","claw|aw":"r_aw","clip|ip":"r_ip","clam|am":"r_am","flag|ag":"r_ag","fly|y":"r_y","flower|ower":"r_ower","flute|ute":"r_ute","flip|ip":"r_ip","flat|at":"r_at","glove|ove":"r_ove","glue|ue":"r_ue","glad|ad":"r_ad","globe|obe":"r_obe","glow|ow":"r_ow","plum|um":"r_um","plant|ant":"r_ant","plate|ate":"r_ate","plane|ane":"r_ane","play|ay":"r_ay","plug|ug":"r_ug","plus|us":"r_us","sled|ed":"r_ed","slide|ide":"r_ide","sleep|eep":"r_eep","slow|ow":"r_ow","slip|ip":"r_ip","bread|ead":"r_ead","brush|ush":"r_ush","broom|oom":"r_oom","crab|ab":"r_ab","crown|own":"r_own","crow|ow":"r_ow","cry|y":"r_y","crib|ib":"r_ib","crop|op":"r_op","drum|um":"r_um","drop|op":"r_op","frog|og":"r_og","fruit|uit":"r_uit","fry|y":"r_y","fridge|idge":"r_idge","grape|ape":"r_ape","green|een":"r_een","grow|ow":"r_ow","grin|in":"r_in","grab|ab":"r_ab","grub|ub":"r_ub","prize|ize":"r_ize","print|int":"r_int","prince|ince":"r_ince","train|ain":"r_ain","tree|ee":"r_ee","trip|ip":"r_ip","trap|ap":"r_ap","trim|im":"r_im","skate|ate":"r_ate","ski|i":"r_i","skip|ip":"r_ip","snail|ail":"r_ail","snake|ake":"r_ake","snow|ow":"r_ow","snap|ap":"r_ap","snip|ip":"r_ip","spoon|oon":"r_oon","spider|ider":"r_ider","spin|in":"r_in","spot|ot":"r_ot","star|ar":"r_ar","stop|op":"r_op","stamp|amp":"r_amp","stone|one":"r_one","step|ep":"r_ep","stem|em":"r_em","swim|im":"r_im","swan|an":"r_an_2","sweet|eet":"r_eet","sweep|eep":"r_eep","smile|ile":"r_ile","smog|og":"r_og","twin|in":"r_in","twig|ig":"r_ig","twelve|elve":"r_elve","nest|est":"r_est","vest|est":"r_est","chest|est":"r_est","test|est":"r_est","best|est":"r_est","rest|est":"r_est","west|est":"r_est","hand|and":"r_and","sand|and":"r_and","band|and":"r_and","stand|and":"r_and","land|and":"r_and","tent|ent":"r_ent","cent|ent":"r_ent","rent|ent":"r_ent","vent|ent":"r_ent","jump|ump":"r_ump","bump|ump":"r_ump","pump|ump":"r_ump","stump|ump":"r_ump","hump|ump":"r_ump","lamp|amp":"r_amp","camp|amp":"r_amp","ramp|amp":"r_amp","damp|amp":"r_amp","gift|ift":"r_ift","lift|ift":"r_ift","milk|ilk":"r_ilk","silk|ilk":"r_ilk","belt|elt":"r_elt","melt|elt":"r_elt","fist|ist":"r_ist","list|ist":"r_ist","mist|ist":"r_ist","dust|ust":"r_ust","rust|ust":"r_ust","bend|end":"r_end","send|end":"r_end","mend|end":"r_end","pond|ond":"r_ond","mask|ask":"r_ask","task|ask":"r_ask","desk|esk":"r_esk","help|elp":"r_elp","bolt|olt":"r_olt","bee|ee":"r_ee","see|ee":"r_ee","three|ee":"r_ee","jeep|eep":"r_eep","feet|eet":"r_eet","sheet|eet":"r_eet","street|eet":"r_eet","seed|eed":"r_eed","feed|eed":"r_eed","weed|eed":"r_eed","heel|eel":"r_eel","peel|eel":"r_eel","sea|ea":"r_ea","tea|ea":"r_ea","pea|ea":"r_ea","meat|eat":"r_eat","seat|eat":"r_eat","wheat|eat":"r_eat","heat|eat":"r_eat","team|eam":"r_eam","beam|eam":"r_eam","rain|ain":"r_ain","chain|ain":"r_ain","tail|ail":"r_ail","nail|ail":"r_ail","mail|ail":"r_ail","sail|ail":"r_ail","wait|ait":"r_ait","bait|ait":"r_ait","day|ay":"r_ay","hay|ay":"r_ay","tray|ay":"r_ay","gray|ay":"r_ay","say|ay":"r_ay","way|ay":"r_ay","pay|ay":"r_ay","ray|ay":"r_ay","bay|ay":"r_ay","boat|oat":"r_oat","coat|oat":"r_oat","goat|oat":"r_oat","float|oat":"r_oat","road|oad":"r_oad","load|oad":"r_oad","toad|oad":"r_oad","soap|oap":"r_oap","bow|ow":"r_ow","row|ow":"r_ow","tow|ow":"r_ow","mow|ow":"r_ow","moon|oon":"r_oon","noon|oon":"r_oon","pool|ool":"r_ool","tool|ool":"r_ool","cool|ool":"r_ool","boot|oot":"r_oot","root|oot":"r_oot","hoot|oot":"r_oot","food|ood":"r_ood","mood|ood":"r_ood","zoo|oo":"r_oo","moo|oo":"r_oo","book|ook":"r_ook","cook|ook":"r_ook","look|ook":"r_ook","hook|ook":"r_ook","boy|oy":"r_oy","toy|oy":"r_oy","joy|oy":"r_oy","soy|oy":"r_oy","boil|oil":"r_oil","soil|oil":"r_oil","coil|oil":"r_oil","coin|oin":"r_oin","join|oin":"r_oin","down|own":"r_own","clown|own":"r_own","brown|own":"r_own","cow|ow":"r_ow_2","how|ow":"r_ow_2","wow|ow":"r_ow_2","house|ouse":"r_ouse","mouse|ouse":"r_ouse","loud|oud":"r_oud","proud|oud":"r_oud","saw|aw":"r_aw","paw|aw":"r_aw","straw|aw":"r_aw","draw|aw":"r_aw","jaw|aw":"r_aw","law|aw":"r_aw","raw|aw":"r_aw","yawn|awn":"r_awn","lawn|awn":"r_awn","dawn|awn":"r_awn","car|ar":"r_ar","jar|ar":"r_ar","bar|ar":"r_ar","far|ar":"r_ar","tar|ar":"r_ar","park|ark":"r_ark","dark|ark":"r_ark","bark|ark":"r_ark","cart|art":"r_art","dart|art":"r_art","part|art":"r_art","corn|orn":"r_orn","horn|orn":"r_orn","fork|ork":"r_ork","pork|ork":"r_ork","stork|ork":"r_ork","fort|ort":"r_ort","port|ort":"r_ort","sort|ort":"r_ort","bird|ird":"r_ird","third|ird":"r_ird","skirt|irt":"r_irt","dirt|irt":"r_irt","turn|urn":"r_urn","burn|urn":"r_urn","fur|ur":"r_ur","curl|url":"r_url","hurt|urt":"r_urt","her|er":"r_er","fern|ern":"r_ern","nurse|urse":"r_urse","purse|urse":"r_urse"};
+const ONSET_OVERRIDE = {cent:["s"]};   // soft c
 const synth = window.speechSynthesis;
-const useClips = /github\.io$/.test(location.hostname);
-let enVoice=null, thVoice=null, curAudio=null;
+let thVoice=null, enVoice=null, curAudio=null;
 function loadVoices(){
   if(!synth) return;
   const vs = synth.getVoices();
-  const en = vs.filter(v=>/^en/i.test(v.lang));
   thVoice = vs.find(v=>/^th/i.test(v.lang)) || null;
-  const sel=$("voice"); const keep=sel.value; sel.innerHTML="";
-  en.forEach(v=>{const o=document.createElement("option");o.value=v.name;o.textContent=v.name+" ("+v.lang+")";sel.appendChild(o);});
-  const pref = en.find(v=>v.name===keep) || en.find(v=>/Samantha|Google US English|Aria|Jenny/i.test(v.name)) || en.find(v=>/en-US/i.test(v.lang)) || en[0];
-  if(pref){sel.value=pref.name; enVoice=pref;}
+  enVoice = vs.find(v=>/en-US/i.test(v.lang)) || vs.find(v=>/^en/i.test(v.lang)) || null;
 }
-if(synth){ loadVoices(); synth.onvoiceschanged=loadVoices; } else { $("warn").style.display="block"; }
-$("voice").onchange=e=>{enVoice=synth.getVoices().find(v=>v.name===e.target.value)||enVoice;};
-if(!useClips) $("foot").textContent="ตัวอย่างนี้ใช้เสียงอ่านของเครื่องทั้งหมด · บน doglikejack.github.io เสียงพยัญชนะจะใช้ไฟล์เสียงครู";
+if(synth){ loadVoices(); synth.onvoiceschanged=loadVoices; }
 
 function speak(text, lang="en", rateMul=1){
   return new Promise(res=>{
     if(!synth){res();return;}
     const u=new SpeechSynthesisUtterance(text);
     if(lang==="th"){u.lang="th-TH"; if(thVoice)u.voice=thVoice; u.rate=0.95;}
-    else {u.lang="en-US"; if(enVoice)u.voice=enVoice; u.rate=parseFloat($("rate").value)*rateMul; u.pitch=1.15;}
+    else {u.lang="en-US"; if(enVoice)u.voice=enVoice; u.rate=parseFloat($("rate").value)*rateMul;}
     u.onend=res; u.onerror=res; synth.speak(u);
   });
 }
-function playClip(name){
+function playFile(name, rateMul=1){
   return new Promise((res,rej)=>{
-    const a=new Audio("../sounds/"+name+".mp3"); curAudio=a;
+    const src=(window.AUDIO&&window.AUDIO[name])?"data:audio/mpeg;base64,"+window.AUDIO[name]:"audio/"+name+".mp3";
+    const a=new Audio(src); curAudio=a;
+    // play at natural speed unless the user moved the speed slider (time-stretching can sound choppy)
+    const r=parseFloat($("rate").value);
+    if(Math.abs(r-1)>0.01){ a.preservesPitch=true; a.playbackRate=Math.max(0.6,Math.min(1.5,r)); }
     a.onended=()=>res(); a.onerror=()=>rej(); a.play().catch(rej);
   });
 }
 async function playUnit(u){
-  const s=UNIT[u]; if(!s) return speak(u);
-  if(useClips){ try{ await playClip(s[0]); return; }catch(e){} }
-  return speak(s[1]);
+  try{ await playFile("on_"+u); }catch(e){ const s=UNIT[u]; await speak(s?s[1]:u); }
+}
+async function playChunk(word,chunk){
+  const f=RF[word+"|"+chunk];
+  try{ if(!f) throw 0; await playFile(f); }catch(e){ await speak(say(chunk)); }
+}
+async function playWordAudio(word,mul=1){
+  try{ await playFile("w_"+word,mul); }catch(e){ await speak(word,"en",mul); }
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function playOnset(on,id){
-  const us=onsetUnits(on);
+async function playOnset(on,id,word){
+  const us=(word&&ONSET_OVERRIDE[word])||onsetUnits(on);
   for(let i=0;i<us.length;i++){ await playUnit(us[i]); if(id!==runId) return; if(i<us.length-1) await wait(150); }
 }
 function stopAll(){ runId++; if(synth) synth.cancel(); if(curAudio){curAudio.pause();curAudio=null;} clearLit(); }
@@ -479,7 +542,7 @@ function renderWheel(){
   svg.querySelectorAll("g[data-i]").forEach(g=>g.onclick=()=>{wIdx=+g.dataset.i;renderSelection();playSegmented();});
   svg.querySelector("[data-center]").onclick=async()=>{
     stopAll(); const id=runId; pulse();
-    if(f.type==="r"){ lit("tR"); await speak(f.say||say(f.c)); }
+    if(f.type==="r"){ lit("tR"); await playChunk(parts(f,f.w[0]).word,f.c); }
     else { lit("tO"); await playOnset(f.c,id); }
     if(id===runId) clearLit();
   };
@@ -490,48 +553,87 @@ function renderSelection(){
   $("emoji").textContent=w[1];
   $("tO").textContent=p.on; $("tR").textContent=p.rime;
   $("tW").innerHTML=`<span style="color:var(--onset)">${p.on}</span><span style="color:var(--rime)">${p.rime}</span>`;
-  $("thai").textContent=w[2];
-  $("say").textContent=w[3]?"อ่านว่า "+w[3]:"";
   document.querySelectorAll("#wheel g[data-i]").forEach(g=>g.classList.toggle("sel",+g.dataset.i===wIdx));
 }
-function renderAll(){renderNav();renderSubs();renderFamilies();renderWheel();renderSelection();}
+const isAZ=()=>!!CATS[cIdx].az;
+function renderAZ(){
+  const box=$("azgrid"); box.innerHTML="";
+  AZ.forEach((x,i)=>{
+    const b=document.createElement("button");
+    b.className=(VOW.has(x[0])?"v":"")+(i===wIdx?" sel":""); b.id="az"+i;
+    b.innerHTML=`${x[0].toUpperCase()}${x[0]}<small>${x[2]}</small>`;
+    b.onclick=()=>{wIdx=i;renderSelAZ();playSegmented();};
+    box.appendChild(b);
+  });
+}
+function renderSelAZ(){
+  const x=AZ[wIdx], L=x[0], w=x[2], cls=VOW.has(L)?"rime":"onset";
+  $("emoji").textContent=x[1];
+  $("tO").textContent=L.toUpperCase()+L; $("tO").className="tile latin "+(VOW.has(L)?"r":"o");
+  const k=w.indexOf(L);
+  $("tW").innerHTML=w.slice(0,k)+`<span style="color:var(--${cls})">${L}</span>`+w.slice(k+1);
+  document.querySelectorAll("#azgrid button").forEach((b,i)=>b.classList.toggle("sel",i===wIdx));
+}
+function renderAll(){
+  const az=isAZ();
+  renderNav();
+  $("toolbar").style.display=az?"none":"";
+  $("wheel").style.display=az?"none":"";
+  $("azgrid").style.display=az?"":"none";
+  $("tR").style.display=$("op2").style.display=az?"none":"";
+  $("op1").textContent=az?"→":"+";
+  $("legend").innerHTML=az?'<span style="--c:var(--onset)">พยัญชนะ</span><span style="--c:var(--rime)">สระ</span>':'<span style="--c:var(--onset)">ต้นคำ</span><span style="--c:var(--rime)">ท้ายคำ</span>';
+  if(az){ $("tO").className="tile o latin"; renderAZ(); renderSelAZ(); return; }
+  $("tO").className="tile o latin";
+  renderSubs();renderFamilies();renderWheel();renderSelection();
+}
 
 // ================= HIGHLIGHT =================
 function clearLit(){
   ["tO","tR","tW"].forEach(id=>$(id).classList.remove("lit"));
+  document.querySelectorAll("#azgrid .lit").forEach(b=>b.classList.remove("lit"));
   document.querySelectorAll("#wheel .ln").forEach(l=>l.classList.remove("on"));
 }
 function lit(id){clearLit();$(id).classList.add("lit");}
 function pulse(){const r=$("ring");if(!r)return;r.classList.remove("pulse");void r.getBBox();r.classList.add("pulse");}
 
 // ================= PLAYBACK =================
+async function playAZ(fromAll){
+  if(!fromAll) stopAll();
+  const id=runId, x=AZ[wIdx];
+  lit("tO"); $("az"+wIdx)?.classList.add("lit");
+  await playFileOr("l_"+x[0], x[0]); if(id!==runId) return; await wait(350);
+  await playFileOr("l_"+x[0], x[0]); if(id!==runId) return; await wait(300);
+  lit("tW"); await playWordAudio(x[2]); if(id!==runId) return;
+  if(!fromAll) clearLit();
+}
+async function playFileOr(name,fallback){ try{ await playFile(name); }catch(e){ await speak(fallback); } }
 async function playSegmented(fromAll=false){
+  if(isAZ()) return playAZ(fromAll);
   if(!fromAll) stopAll();
   const id=runId, f=curFam(), w=f.w[wIdx], p=parts(f,w);
-  const rimeSay = f.type==="r" ? (f.say||say(f.c)) : say(w[0]);
   lit("tO"); $("lnL"+wIdx)?.classList.add("on");
-  await playOnset(p.on,id); if(id!==runId) return; await wait(250);
+  await playOnset(p.on,id,p.word); if(id!==runId) return; await wait(180);
   lit("tR"); $("lnL"+wIdx)?.classList.add("on"); pulse();
-  await speak(rimeSay); if(id!==runId) return; await wait(300);
+  await playChunk(p.word,p.rime); if(id!==runId) return; await wait(220);
   lit("tW"); $("lnR"+wIdx)?.classList.add("on");
-  await speak(p.word,"en",0.9); if(id!==runId) return;
-  await wait(250); await speak(p.word); if(id!==runId) return;
-  if($("thaiOn").checked){ await wait(200); await speak(w[2],"th"); if(id!==runId) return; }
+  await playWordAudio(p.word); if(id!==runId) return;
+  await wait(200); await playWordAudio(p.word); if(id!==runId) return;
   if(!fromAll) clearLit();
 }
 async function playWord(){
+  if(isAZ()){ stopAll(); const id=runId; lit("tW"); await playWordAudio(AZ[wIdx][2]); if(id===runId) clearLit(); return; }
   stopAll(); const id=runId, f=curFam(), w=f.w[wIdx], p=parts(f,w);
   lit("tW"); $("lnR"+wIdx)?.classList.add("on");
-  await speak(p.word); if(id!==runId) return;
-  if($("thaiOn").checked){ await wait(200); await speak(w[2],"th"); }
+  await playWordAudio(p.word); if(id!==runId) return;
   if(id===runId) clearLit();
 }
 async function playAll(){
-  stopAll(); const id=runId, n=curFam().w.length;
+  stopAll(); const id=runId, n=isAZ()?AZ.length:curFam().w.length;
   for(let i=0;i<n;i++){
-    wIdx=i; renderSelection();
+    wIdx=i; isAZ()?renderSelAZ():renderSelection();
     await playSegmented(true); if(id!==runId) return;
-    clearLit(); await wait(600);
+    clearLit(); await wait(450);
   }
 }
 
