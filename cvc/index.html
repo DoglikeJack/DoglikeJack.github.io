@@ -102,6 +102,36 @@
   .azgrid button.sel{background:var(--hl);border-color:var(--hl)}
   .azgrid button.lit{box-shadow:0 0 0 3px currentColor inset}
 
+  /* reading test */
+  .stage.full{grid-template-columns:1fr}
+  .test{padding:18px 18px 16px}
+  .thead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .thead b{font-size:18px}
+  .tprog{display:flex;gap:5px}
+  .tprog i{width:22px;height:8px;border-radius:4px;background:var(--soft)}
+  .tprog i.done{background:var(--ring)} .tprog i.cur{background:var(--ink)}
+  .tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+  .tw{border:1.5px solid var(--border);border-radius:18px;padding:14px 10px 12px;text-align:center;background:var(--paper)}
+  .tw .alien{font-size:30px;height:36px}
+  .tw .word{font:700 46px 'Andika';margin:4px 0 10px;letter-spacing:1px}
+  .tw .marks{display:flex;gap:6px;justify-content:center}
+  .tw .marks button{border:1.5px solid var(--border);background:var(--paper);border-radius:12px;padding:6px 12px;font-size:18px;cursor:pointer}
+  .tw .marks button.ok.on{background:#e3f5ea;border-color:var(--ring)}
+  .tw .marks button.no.on{background:#fde6ee;border-color:var(--rime)}
+  .tnav{display:flex;justify-content:space-between;gap:8px;margin-top:16px}
+  .tnav .btn:disabled{opacity:.4;cursor:default}
+  .tnote{color:var(--muted);font-size:13px;margin-top:10px}
+  .score{font:700 64px 'Andika';text-align:center;margin:8px 0 0}
+  .score small{font-size:28px;color:var(--muted)}
+  .verdict{text-align:center;margin:4px 0 16px;color:var(--muted)}
+  .bars{display:grid;gap:8px;margin:10px 0 16px}
+  .bar{display:grid;grid-template-columns:150px 1fr 60px;align-items:center;gap:10px;font-size:14px}
+  .bar .tr{height:12px;background:var(--soft);border-radius:6px;overflow:hidden}
+  .bar .tr span{display:block;height:100%;background:var(--ring)}
+  .missed{display:flex;flex-wrap:wrap;gap:8px}
+  .missed button{border:1.5px solid var(--border);background:var(--paper);border-radius:12px;padding:6px 12px;cursor:pointer;font-size:14px}
+  .missed button b{font-family:'Andika';font-size:18px;margin-right:6px}
+
   /* word panel */
   .word-card{padding:22px 18px 18px;text-align:center;position:sticky;top:20px}
   .emoji{font-size:88px;line-height:1;height:100px;display:grid;place-items:center}
@@ -167,8 +197,9 @@
       <div class="row"><span class="lbl">กลุ่มคำ</span><div class="pills" id="families"></div></div>
     </div>
 
-    <div class="stage">
-      <section class="card wheel-card">
+    <div class="stage" id="stage">
+      <section class="card test" id="testcard" style="display:none"></section>
+      <section class="card wheel-card" id="wheelcard">
         <div class="wheel-head">
           <span>แตะตัวอักษรหรือคำเพื่อฟัง</span>
           <span class="legend" id="legend"><span style="--c:var(--onset)">ต้นคำ</span><span style="--c:var(--rime)">ท้ายคำ</span></span>
@@ -177,7 +208,7 @@
         <div class="azgrid" id="azgrid" style="display:none"></div>
       </section>
 
-      <section class="card word-card">
+      <section class="card word-card" id="wordcard">
         <div class="emoji" id="emoji"></div>
         <div class="eq">
           <span class="tile o latin" id="tO"></span><span class="op" id="op1">+</span>
@@ -555,6 +586,57 @@ function renderSelection(){
   $("tW").innerHTML=`<span style="color:var(--onset)">${p.on}</span><span style="color:var(--rime)">${p.rime}</span>`;
   document.querySelectorAll("#wheel g[data-i]").forEach(g=>g.classList.toggle("sel",+g.dataset.i===wIdx));
 }
+CATS.push({t:"แบบทดสอบการอ่าน", ex:"40 คำ · แบบ PSC", note:"รูปแบบ Phonics Screening Check: 40 คำ (คำจริง 20 + คำเอเลี่ยน 👾 20) ให้เด็กอ่านออกเสียงทีละคำ ผู้ปกครองกด ✓ / ✗", test:true, subs:[{fams:[]}]});
+// [word, pseudo?, type, category index to practise]
+const TEST=[
+ [["tep",1,"CVC",1],["vap",1,"CVC",1],["zid",1,"CVC",1],["mox",1,"CVC",1]],
+ [["shom",1,"digraph",2],["chab",1,"digraph",2],["thip",1,"digraph",2],["quib",1,"digraph",2]],
+ [["blim",1,"blend",5],["snep",1,"blend",5],["stog",1,"blend",5],["crad",1,"blend",5]],
+ [["cat",0,"CVC",1],["pig",0,"CVC",1],["sun",0,"CVC",1],["bed",0,"CVC",1]],
+ [["ship",0,"digraph",2],["chin",0,"digraph",2],["duck",0,"digraph",3],["ring",0,"digraph",3]],
+ [["feep",1,"สระคู่ / สระ + r",7],["loab",1,"สระคู่ / สระ + r",7],["zorn",1,"สระคู่ / สระ + r",8],["jart",1,"สระคู่ / สระ + r",8]],
+ [["blint",1,"blend",6],["trest",1,"blend",6],["glorn",1,"blend",5],["frunk",1,"blend",6]],
+ [["rain",0,"สระคู่ / สระ + r",7],["boat",0,"สระคู่ / สระ + r",7],["moon",0,"สระคู่ / สระ + r",7],["star",0,"สระคู่ / สระ + r",8]],
+ [["frog",0,"blend",5],["nest",0,"blend",6],["jump",0,"blend",6],["train",0,"blend",5]],
+ [["shark",0,"สระคู่ / สระ + r",8],["cloud",0,"สระคู่ / สระ + r",7],["sleep",0,"blend",5],["horse",0,"สระคู่ / สระ + r",8]]
+];
+let tPage=0, tMarks={}, tDone=false;
+const isTest=()=>!!CATS[cIdx].test;
+function renderTest(){
+  const box=$("testcard");
+  if(tDone){ renderResult(); return; }
+  const page=TEST[tPage], sec=tPage<5?1:2;
+  let h=`<div class="thead"><b>ชุดที่ ${sec} · หน้า ${tPage+1} / 10</b><div class="tprog">${TEST.map((_,i)=>`<i class="${i<tPage?'done':i===tPage?'cur':''}"></i>`).join("")}</div></div>`;
+  h+=`<div class="tgrid">`+page.map((w,j)=>{const id=tPage*4+j, m=tMarks[id];
+    return `<div class="tw"><div class="alien">${w[1]?'👾':''}</div><div class="word">${w[0]}</div>
+    <div class="marks"><button class="ok ${m===1?'on':''}" data-id="${id}" data-v="1">✓</button><button class="no ${m===0?'on':''}" data-id="${id}" data-v="0">✗</button><button class="ans" data-w="${w[0]}" data-p="${w[1]}" title="เฉลย">🔊</button></div></div>`}).join("")+`</div>`;
+  const allMarked=page.every((_,j)=>tMarks[tPage*4+j]!==undefined);
+  h+=`<div class="tnav"><button class="btn ghost" id="tPrev" ${tPage===0?'disabled':''}>← ก่อนหน้า</button>
+      <button class="btn ghost" id="tReset">เริ่มใหม่</button>
+      <button class="btn" id="tNext" ${allMarked?'':'disabled'}>${tPage===9?'ดูผลลัพธ์':'หน้าถัดไป →'}</button></div>
+      <div class="tnote">👾 = คำเอเลี่ยน (คำที่ไม่มีความหมาย) ใช้วัดว่าเด็กถอดเสียงได้จริง ไม่ได้จำคำ · 🔊 = เสียงเฉลยสำหรับผู้ปกครอง</div>`;
+  box.innerHTML=h;
+  box.querySelectorAll(".marks button[data-id]").forEach(b=>b.onclick=()=>{tMarks[+b.dataset.id]=+b.dataset.v;renderTest();});
+  box.querySelectorAll(".ans").forEach(b=>b.onclick=async()=>{stopAll(); try{await playFile((b.dataset.p==="1"?"p_":"w_")+b.dataset.w);}catch(e){speak(b.dataset.w);}});
+  $("tPrev").onclick=()=>{tPage--;renderTest();};
+  $("tNext").onclick=()=>{ if(tPage===9){tDone=true;} else tPage++; renderTest(); };
+  $("tReset").onclick=()=>{tPage=0;tMarks={};tDone=false;renderTest();};
+}
+function renderResult(){
+  const all=TEST.flat(), sc=all.reduce((n,w,i)=>n+(tMarks[i]===1?1:0),0);
+  const part=f=>{const ix=all.map((w,i)=>i).filter(i=>f(all[i]));return [ix.filter(i=>tMarks[i]===1).length,ix.length];};
+  const rows=[["คำจริง",w=>!w[1]],["คำเอเลี่ยน 👾",w=>w[1]],["CVC",w=>w[2]==="CVC"],["digraph",w=>w[2]==="digraph"],["blend",w=>w[2]==="blend"],["สระคู่ / สระ + r",w=>w[2]==="สระคู่ / สระ + r"]];
+  const missed=all.map((w,i)=>[w,i]).filter(([w,i])=>tMarks[i]!==1);
+  let h=`<div class="thead"><b>ผลการทดสอบ</b></div><div class="score">${sc}<small> / 40</small></div>
+  <div class="verdict">${sc>=32?'ถึงเกณฑ์อ้างอิง 32/40 ของ Phonics Screening Check (อังกฤษ)':'ยังไม่ถึงเกณฑ์อ้างอิง 32/40 ของ Phonics Screening Check (อังกฤษ)'} · ใช้เป็นแนวทาง ไม่ใช่ผ่านหรือตก</div><div class="bars">`;
+  rows.forEach(([n,f])=>{const [a,b]=part(f);h+=`<div class="bar"><span>${n}</span><span class="tr"><span style="width:${b?a/b*100:0}%"></span></span><span>${a} / ${b}</span></div>`;});
+  h+=`</div>`;
+  if(missed.length){ h+=`<b>คำที่อ่านผิด · แตะเพื่อไปฝึกหมวดนั้น</b><div class="missed" style="margin-top:8px">`+missed.map(([w])=>`<button data-c="${w[3]}"><b>${w[0]}</b>${w[1]?'👾 ':''}${CATS[w[3]].t}</button>`).join("")+`</div>`; }
+  h+=`<div class="tnav"><span></span><button class="btn" id="tReset">ทำแบบทดสอบใหม่</button></div>`;
+  $("testcard").innerHTML=h;
+  $("testcard").querySelectorAll(".missed button").forEach(b=>b.onclick=()=>{stopAll();cIdx=+b.dataset.c;sIdx=0;fIdx=0;wIdx=0;renderAll();window.scrollTo(0,0);});
+  $("tReset").onclick=()=>{tPage=0;tMarks={};tDone=false;renderTest();};
+}
 const isAZ=()=>!!CATS[cIdx].az;
 function renderAZ(){
   const box=$("azgrid"); box.innerHTML="";
@@ -575,8 +657,12 @@ function renderSelAZ(){
   document.querySelectorAll("#azgrid button").forEach((b,i)=>b.classList.toggle("sel",i===wIdx));
 }
 function renderAll(){
-  const az=isAZ();
+  const az=isAZ(), tst=isTest();
   renderNav();
+  $("stage").classList.toggle("full",tst);
+  $("testcard").style.display=tst?"":"none";
+  $("wheelcard").style.display=$("wordcard").style.display=tst?"none":"";
+  if(tst){ $("toolbar").style.display="none"; renderTest(); return; }
   $("toolbar").style.display=az?"none":"";
   $("wheel").style.display=az?"none":"";
   $("azgrid").style.display=az?"":"none";
