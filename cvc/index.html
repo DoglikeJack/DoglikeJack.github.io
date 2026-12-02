@@ -229,7 +229,7 @@
             <label>ความเร็ว <input type="range" id="rate" min="0.6" max="1.2" step="0.05" value="1"></label>
           </div>
         </details>
-                <div class="foot" id="foot">เสียงภาษาอังกฤษ: af_heart (Kokoro)</div>
+                <div class="foot" id="foot">เสียงตัวอักษร: © 2022 Debbie Dann, buzzphonics (MIT License) · เสียงคำ: af_heart (Kokoro)</div>
       </section>
     </div>
   </div>
@@ -586,16 +586,16 @@ function renderSelection(){
   $("tW").innerHTML=`<span style="color:var(--onset)">${p.on}</span><span style="color:var(--rime)">${p.rime}</span>`;
   document.querySelectorAll("#wheel g[data-i]").forEach(g=>g.classList.toggle("sel",+g.dataset.i===wIdx));
 }
-CATS.push({t:"แบบทดสอบการอ่าน", ex:"40 คำ · แบบ PSC", note:"รูปแบบ Phonics Screening Check: 40 คำ (คำจริง 20 + คำเอเลี่ยน 👾 20) ให้เด็กอ่านออกเสียงทีละคำ ผู้ปกครองกด ✓ / ✗", test:true, subs:[{fams:[]}]});
+CATS.push({t:"แบบทดสอบการอ่าน", ex:"40 คำ · คำจริง", note:"รูปแบบตาม Phonics Screening Check (40 คำ 10 หน้า) แต่ใช้คำจริงทั้งหมด ให้เด็กอ่านออกเสียงทีละคำ ผู้ปกครองกด ✓ / ✗", test:true, subs:[{fams:[]}]});
 // [word, pseudo?, type, category index to practise]
 const TEST=[
- [["tep",1,"CVC",1],["vap",1,"CVC",1],["zid",1,"CVC",1],["mox",1,"CVC",1]],
- [["shom",1,"digraph",2],["chab",1,"digraph",2],["thip",1,"digraph",2],["quib",1,"digraph",2]],
- [["blim",1,"blend",5],["snep",1,"blend",5],["stog",1,"blend",5],["crad",1,"blend",5]],
+ [["hat",0,"CVC",1],["ten",0,"CVC",1],["fox",0,"CVC",1],["mug",0,"CVC",1]],
+ [["shop",0,"digraph",2],["chop",0,"digraph",2],["thin",0,"digraph",2],["quiz",0,"digraph",2]],
+ [["flag",0,"blend",5],["crab",0,"blend",5],["stop",0,"blend",5],["snap",0,"blend",5]],
  [["cat",0,"CVC",1],["pig",0,"CVC",1],["sun",0,"CVC",1],["bed",0,"CVC",1]],
  [["ship",0,"digraph",2],["chin",0,"digraph",2],["duck",0,"digraph",3],["ring",0,"digraph",3]],
- [["feep",1,"สระคู่ / สระ + r",7],["loab",1,"สระคู่ / สระ + r",7],["zorn",1,"สระคู่ / สระ + r",8],["jart",1,"สระคู่ / สระ + r",8]],
- [["blint",1,"blend",6],["trest",1,"blend",6],["glorn",1,"blend",5],["frunk",1,"blend",6]],
+ [["seed",0,"สระคู่ / สระ + r",7],["goat",0,"สระคู่ / สระ + r",7],["corn",0,"สระคู่ / สระ + r",8],["cart",0,"สระคู่ / สระ + r",8]],
+ [["plant",0,"blend",6],["stamp",0,"blend",6],["drink",0,"blend",6],["stump",0,"blend",6]],
  [["rain",0,"สระคู่ / สระ + r",7],["boat",0,"สระคู่ / สระ + r",7],["moon",0,"สระคู่ / สระ + r",7],["star",0,"สระคู่ / สระ + r",8]],
  [["frog",0,"blend",5],["nest",0,"blend",6],["jump",0,"blend",6],["train",0,"blend",5]],
  [["shark",0,"สระคู่ / สระ + r",8],["cloud",0,"สระคู่ / สระ + r",7],["sleep",0,"blend",5],["horse",0,"สระคู่ / สระ + r",8]]
@@ -614,7 +614,7 @@ function renderTest(){
   h+=`<div class="tnav"><button class="btn ghost" id="tPrev" ${tPage===0?'disabled':''}>← ก่อนหน้า</button>
       <button class="btn ghost" id="tReset">เริ่มใหม่</button>
       <button class="btn" id="tNext" ${allMarked?'':'disabled'}>${tPage===9?'ดูผลลัพธ์':'หน้าถัดไป →'}</button></div>
-      <div class="tnote">👾 = คำเอเลี่ยน (คำที่ไม่มีความหมาย) ใช้วัดว่าเด็กถอดเสียงได้จริง ไม่ได้จำคำ · 🔊 = เสียงเฉลยสำหรับผู้ปกครอง</div>`;
+      <div class="tnote">🔊 = เสียงเฉลยสำหรับผู้ปกครอง</div>`;
   box.innerHTML=h;
   box.querySelectorAll(".marks button[data-id]").forEach(b=>b.onclick=()=>{tMarks[+b.dataset.id]=+b.dataset.v;renderTest();});
   box.querySelectorAll(".ans").forEach(b=>b.onclick=async()=>{stopAll(); try{await playFile((b.dataset.p==="1"?"p_":"w_")+b.dataset.w);}catch(e){speak(b.dataset.w);}});
@@ -624,8 +624,8 @@ function renderTest(){
 }
 function renderResult(){
   const all=TEST.flat(), sc=all.reduce((n,w,i)=>n+(tMarks[i]===1?1:0),0);
-  const part=f=>{const ix=all.map((w,i)=>i).filter(i=>f(all[i]));return [ix.filter(i=>tMarks[i]===1).length,ix.length];};
-  const rows=[["คำจริง",w=>!w[1]],["คำเอเลี่ยน 👾",w=>w[1]],["CVC",w=>w[2]==="CVC"],["digraph",w=>w[2]==="digraph"],["blend",w=>w[2]==="blend"],["สระคู่ / สระ + r",w=>w[2]==="สระคู่ / สระ + r"]];
+  const part=f=>{const ix=all.map((w,i)=>i).filter(i=>f(all[i],i));return [ix.filter(i=>tMarks[i]===1).length,ix.length];};
+  const rows=[["ชุดที่ 1 (หน้า 1–5)",(w,i)=>i<20],["ชุดที่ 2 (หน้า 6–10)",(w,i)=>i>=20],["CVC",w=>w[2]==="CVC"],["digraph",w=>w[2]==="digraph"],["blend",w=>w[2]==="blend"],["สระคู่ / สระ + r",w=>w[2]==="สระคู่ / สระ + r"]];
   const missed=all.map((w,i)=>[w,i]).filter(([w,i])=>tMarks[i]!==1);
   let h=`<div class="thead"><b>ผลการทดสอบ</b></div><div class="score">${sc}<small> / 40</small></div>
   <div class="verdict">${sc>=32?'ถึงเกณฑ์อ้างอิง 32/40 ของ Phonics Screening Check (อังกฤษ)':'ยังไม่ถึงเกณฑ์อ้างอิง 32/40 ของ Phonics Screening Check (อังกฤษ)'} · ใช้เป็นแนวทาง ไม่ใช่ผ่านหรือตก</div><div class="bars">`;
